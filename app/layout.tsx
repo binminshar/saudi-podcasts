@@ -15,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { type: 'website', locale: 'ar_SA', siteName, title, description },
     twitter: { card: 'summary_large_image' },
     robots: { index: true, follow: true },
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
     formatDetection: { telephone: false },
   };
 }
