@@ -47,20 +47,23 @@ export function parseStatsQuery(search:URLSearchParams):StatsQuery{
 export async function buildPublicationStats(q:StatsQuery){
  const catalog=await readCatalog();
  const days=dayList(q.from,q.to);
- const published=catalog.episodes.filter(e=>e.status==='published'&&e.publishedAt&&e.publishedAt>=q.from&&e.publishedAt<=q.to);
+ const allPublished=catalog.episodes.filter(e=>e.status==='published');
+ const inRange=allPublished.filter(e=>e.publishedAt&&e.publishedAt>=q.from&&e.publishedAt<=q.to);
  // effective content types: requested filter, else every type present across published
  // episodes — keeps the daily shape stable even for all-zero ranges
- const types=q.contentTypes??[...new Set(catalog.episodes.filter(e=>e.status==='published').map(e=>e.contentType||'full'))].sort();
+ const types=q.contentTypes??[...new Set(allPublished.map(e=>e.contentType||'full'))].sort();
  const counts=new Map<string,number>();
- for(const e of published){
+ for(const e of inRange){
   const type=e.contentType||'full';
   if(!types.includes(type))continue;
   const key=e.publishedAt!+'|'+type;
   counts.set(key,(counts.get(key)||0)+1);
  }
  const daily=days.flatMap(date=>types.map(content_type=>({date,published:counts.get(date+'|'+content_type)||0,content_type})));
- const total_published=published.filter(e=>types.includes(e.contentType||'full')).length;
- return{schema_version:'1.0',generated_at:new Date().toISOString(),timezone:q.timezone,from:q.from,to:q.to,total_published,daily};
+ // v1.1: total_published is the ALL-TIME published count (not range-scoped)
+ const total_published=allPublished.filter(e=>types.includes(e.contentType||'full')).length;
+ const domain=catalog.settings.siteUrl.replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/+$/,'');
+ return{schema_version:'1.1',generated_at:new Date().toISOString(),timezone:q.timezone,from:q.from,to:q.to,site:{domain},content_types:types,total_published,daily};
 }
 
 export async function buildStatsPayload(q:StatsQuery){

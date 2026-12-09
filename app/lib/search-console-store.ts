@@ -42,7 +42,7 @@ export async function updateSearchConsoleSettings(change:{enabled?:boolean;prope
 // Public-safe view: everything the open JSON endpoint may expose.
 export function publicSearchConsole(snapshot:SearchConsoleSnapshot|null){
  if(!snapshot||!snapshot.enabled){
-  return {status:'not_configured',daily:[]};
+  return {status:'disabled',daily:[]};
  }
  const stale=snapshot.status==='error'||(snapshot.synced_at?Date.now()-Date.parse(snapshot.synced_at)>staleAfterMs:false);
  return{
